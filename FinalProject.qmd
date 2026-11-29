@@ -1,0 +1,16 @@
+---
+title: "Final Project"
+author: "Maya Szymborski"
+format: 
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+editor: source
+execute:
+  error: true
+  warning: false
+  message: false
+  cache: true
+---
+
