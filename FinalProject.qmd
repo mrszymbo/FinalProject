@@ -6,6 +6,7 @@ format:
     toc: true
     toc-depth: 3
     toc-location: right
+    code-fold: true
 editor: source
 execute:
   error: true
@@ -13,4 +14,75 @@ execute:
   message: false
   cache: true
 ---
+
+## Basic Introduction of the Data
+
+**yada yada**
+
+```{r}
+# load packages
+library(tidymodels)
+library(readxl)
+library(dplyr)
+library(ggplot2)
+
+# import data
+superstore <- read_excel("data/superstore_data.xls")
+
+# pre-processing from Project 2 (Postal Code to chr not num)
+
+superstore <- read_excel(
+  "data/superstore_data.xls",
+  col_types = c(
+    rep("guess", 11),
+    "text",
+    rep("guess", 9)
+  )
+)
+
+# check
+str(superstore)
+dim(superstore)
+colSums(is.na(superstore))
+
+# select response & predictor variables
+superstore_model <- superstore |>
+  select(
+    Sales, # response 
+    Quantity, 
+    Discount, 
+    'Ship Mode',
+    Segment, 
+    Region,
+    Category,
+    'Sub-Category'
+  )
+
+# look at selected variables 
+str(superstore_model)
+
+# check for missing values
+colSums(is.na(superstore_model)) # none! 
+```
+
+## Modeling the Data
+
+```{r}
+# set seed
+set.seed(13)
+
+# split into 70% training & 30% test sets 
+superstore_split <- initial_split(
+  superstore_model,
+  prop = 0.70,
+  strata = Sales # want similar distribution in both datasets 
+)
+
+superstore_train <- training(superstore_split)
+superstore_test <- testing(superstore_split)
+
+# check dimensions
+dim(superstore_train)
+dim(superstore_test)
+```
 
