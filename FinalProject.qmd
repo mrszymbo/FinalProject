@@ -51,11 +51,10 @@ superstore_model <- superstore |>
     Sales, # response 
     Quantity, 
     Discount, 
-    'Ship Mode',
+    `Ship Mode`,
     Segment, 
     Region,
-    Category,
-    'Sub-Category'
+    Category
   )
 
 # look at selected variables 
@@ -66,6 +65,8 @@ colSums(is.na(superstore_model)) # none!
 ```
 
 ## Modeling the Data
+
+### Split the Data
 
 ```{r}
 # set seed
@@ -86,3 +87,126 @@ dim(superstore_train)
 dim(superstore_test)
 ```
 
+### Create 5-Fold Cross Validation
+
+```{r}
+# set seed
+set.seed(21)
+
+# create 5-fold CV
+superstore_folds <- vfold_cv(
+  superstore_train,
+  v = 5,
+  strata = Sales
+)
+
+# check folds
+superstore_folds
+```
+
+### Regression Tree Model
+
+**Metric:** Root Mean Squared Error (RMSE)
+
+*enter explanation of model & metric*
+
+```{r}
+# create regression tree model
+tree_model <- decision_tree(
+  cost_complexity = tune(),
+  tree_depth = tune(),
+  min_n = tune()
+) |>
+  set_engine("rpart") |>
+  set_mode("regression")
+
+# create recipe
+tree_rec <- recipe(
+  Sales ~ .,
+  data = superstore_train
+) |>
+  step_novel(all_nominal_predictors()) # handles new categorical predictor variables 
+
+# create workflow
+tree_wkf <- workflow() |>
+  add_recipe(tree_rec) |>
+  add_model(tree_model)
+tree_wkf
+
+
+# create tuning grid
+tree_grid <- grid_regular(
+  cost_complexity(),
+  tree_depth(),
+  min_n(),
+  levels = 4
+)
+
+# view tuning grid
+tree_grid
+
+# check number of combinations
+nrow(tree_grid)
+
+# tune regression tree using CV
+tree_tune <- tune_grid(
+  tree_wkf,
+  resamples = superstore_folds,
+  grid = tree_grid,
+  metrics = metric_set(rmse)
+)
+
+# view results
+tree_tune |>
+  collect_metrics() |>
+  filter(.metric == "rmse") |>
+  arrange(mean) 
+
+# show top 5 best
+show_best(
+  tree_tune, 
+  metric = "rmse", 
+  n = 5
+  )
+
+# select best tuning parameters
+best_tree <- select_best(
+  tree_tune,
+  metric = "rmse"
+)
+best_tree
+
+# finalize workflow
+final_tree_wkf <- tree_wkf |>
+  finalize_workflow(best_tree)
+
+# fit final regression tree to training dataset 
+final_tree <- final_tree_wkf |>
+  last_fit(
+    split = superstore_split,
+    metrics = metric_set(rmse)
+  )
+final_tree
+
+# evaluate on test dataset
+final_tree |>
+  collect_metrics() |>
+  select(
+    .metric, 
+    .estimator,
+    .estimate
+  )
+
+# save regression tree test RMSE
+tree_rmse <- final_tree |>
+  collect_metrics() |>
+  filter(.metric == "rmse") |>
+  pull(.estimate)
+tree_rmse
+```
+
+*enter explanation of results*
+
+### Random Forest Model
+
+**enter explanation of model & metric** 
