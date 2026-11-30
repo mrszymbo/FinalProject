@@ -22,6 +22,7 @@ execute:
 ```{r}
 # load packages
 library(tidymodels)
+library(ranger)
 library(readxl)
 library(dplyr)
 library(ggplot2)
@@ -104,6 +105,17 @@ superstore_folds <- vfold_cv(
 superstore_folds
 ```
 
+### Create Recipe
+
+```{r}
+# create recipe
+model_rec <- recipe(
+  Sales ~ .,
+  data = superstore_train
+) |>
+  step_novel(all_nominal_predictors()) # handles new categorical predictor variables 
+```
+
 ### Regression Tree Model
 
 **Metric:** Root Mean Squared Error (RMSE)
@@ -120,19 +132,11 @@ tree_model <- decision_tree(
   set_engine("rpart") |>
   set_mode("regression")
 
-# create recipe
-tree_rec <- recipe(
-  Sales ~ .,
-  data = superstore_train
-) |>
-  step_novel(all_nominal_predictors()) # handles new categorical predictor variables 
-
 # create workflow
 tree_wkf <- workflow() |>
-  add_recipe(tree_rec) |>
+  add_recipe(model_rec) |>
   add_model(tree_model)
 tree_wkf
-
 
 # create tuning grid
 tree_grid <- grid_regular(
@@ -209,4 +213,109 @@ tree_rmse
 
 ### Random Forest Model
 
-**enter explanation of model & metric** 
+**Metric:** Root Mean Squared Error (RMSE)
+
+*enter explanation of model & metric*
+
+```{r}
+# create random forest model
+rf_model <- rand_forest(
+  mtry = tune()
+) |>
+  set_engine("ranger") |>
+  set_mode("regression")
+
+# create workflow
+rf_wkf <- workflow() |>
+  add_recipe(model_rec) |>
+  add_model(rf_model)
+
+# create tuning grid
+rf_grid <- grid_regular(
+  mtry(range = c(1, 6)), # have six predictors 
+  levels = 6
+)
+
+# view tuning grid
+rf_grid
+
+# tune random forest using CV
+set.seed(21)
+rf_tune <- tune_grid(
+  rf_wkf,
+  resamples = superstore_folds,
+  grid = rf_grid,
+  metrics = metric_set(rmse)
+)
+
+# view results
+rf_tune |>
+  collect_metrics() |>
+  filter(.metric == "rmse") |>
+  arrange(mean) 
+
+# show top 5 best
+show_best(
+  rf_tune,
+  metric = "rmse",
+  n = 5
+)
+
+# select best tuning parameters
+best_rf <- select_best(
+  rf_tune,
+  metric = "rmse"
+)
+best_rf
+
+# finalize workflow
+final_rf_wkf <- rf_wkf |>
+  finalize_workflow(best_rf)
+
+# fit final regression tree to training dataset 
+final_rf <- final_rf_wkf |>
+  last_fit(
+    split = superstore_split,
+    metrics = metric_set(rmse)
+  )
+final_rf
+
+# evaluate on test dataset
+final_rf |>
+  collect_metrics() |>
+  select(
+    .metric, 
+    .estimator,
+    .estimate
+  )
+
+# save random forest test RMSE
+rf_rmse <- final_rf |>
+  collect_metrics() |>
+  filter(.metric == "rmse") |>
+  pull(.estimate)
+rf_rmse
+```
+
+*enter explanation of results*
+
+### Final Model (Overall Best)
+
+```{r}
+model_comparison <- tibble(
+  model = c("regression tree", "random forest"),
+  rmse = c(tree_rmse, rf_rmse)
+)
+
+model_comparison |>
+  arrange(rmse)
+```
+*enter interpretation*
+
+```{r}
+# fit final (best) model to the entire dataset 
+final_model <- final_rf_wkf |>
+  fit(data = superstore_model)
+final_model
+```
+
