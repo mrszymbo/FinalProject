@@ -6,7 +6,6 @@ format:
     toc: true
     toc-depth: 3
     toc-location: right
-    code-fold: true
 editor: source
 execute:
   error: true
@@ -15,9 +14,9 @@ execute:
   cache: true
 ---
 
-## Basic Introduction of the Data
+## Introduction of the Data
 
-**yada yada**
+This project will develop predictive models using the Superstore dataset from Project 2. The dataset contains information about customer orders, products, sales, discounts, and shipping. 
 
 ```{r}
 # load packages
@@ -31,7 +30,6 @@ library(ggplot2)
 superstore <- read_excel("data/superstore_data.xls")
 
 # pre-processing from Project 2 (Postal Code to chr not num)
-
 superstore <- read_excel(
   "data/superstore_data.xls",
   col_types = c(
@@ -45,7 +43,11 @@ superstore <- read_excel(
 str(superstore)
 dim(superstore)
 colSums(is.na(superstore))
+```
 
+I am interested in predicting the sales amount of an order based on information about the products purchases and the characteristics of the order. The **response** variable for this analysis is **Sales**. The **predictor** variables include **Quantity, Discount, Ship Mode, Segment, Region, and Category**. 
+
+```{r}
 # select response & predictor variables
 superstore_model <- superstore |>
   select(
@@ -66,6 +68,8 @@ colSums(is.na(superstore_model)) # none!
 ```
 
 ## Modeling the Data
+
+I will take two regression modeling approaches: a regression tree and a random forest. These models will be split into a training set and test set, and tuned using 5-fold cross-validation. They will then be compared on the test set to identify which model provides the most accurate predictions of sales. 
 
 ### Split the Data
 
@@ -118,9 +122,9 @@ model_rec <- recipe(
 
 ### Regression Tree Model
 
-**Metric:** Root Mean Squared Error (RMSE)
+A **regression tree** is a predictive modeling method that uses a series of decisions to split data into smaller groups based on predictor variables. It then makes predictions at each terminal leaf node, typically using the average response value of the observations within that group. 
 
-*enter explanation of model & metric*
+We use  **Root Mean Squared Error (RMSE)** as the **metric** to evaluate the predictive performance of the model. RMSE is appropriate for regression problems because it measures the average magnitude of the prediction errors for a continuous numerical response variable (in this case, Sales). 
 
 ```{r}
 # create regression tree model
@@ -160,13 +164,7 @@ tree_tune <- tune_grid(
   metrics = metric_set(rmse)
 )
 
-# view results
-tree_tune |>
-  collect_metrics() |>
-  filter(.metric == "rmse") |>
-  arrange(mean) 
-
-# show top 5 best
+# show top 5 best results
 show_best(
   tree_tune, 
   metric = "rmse", 
@@ -184,7 +182,7 @@ best_tree
 final_tree_wkf <- tree_wkf |>
   finalize_workflow(best_tree)
 
-# fit final regression tree to training dataset 
+# fit final regression tree model to training dataset 
 final_tree <- final_tree_wkf |>
   last_fit(
     split = superstore_split,
@@ -209,13 +207,13 @@ tree_rmse <- final_tree |>
 tree_rmse
 ```
 
-*enter explanation of results*
+The RMSE indicates that the model’s sales predictions differ from the actual sales by an average of $570.58.
 
 ### Random Forest Model
 
-**Metric:** Root Mean Squared Error (RMSE)
+A **random forest** is a predictive modeling method that builds many decision trees, each built using a random sample of the training observations. It selects a random subset of predictors at each split, then combines the predictions from all the trees into a final prediction,  typically by averaging them. 
 
-*enter explanation of model & metric*
+Since this model is also performing regression, RMSE is still appropriate as the metric. 
 
 ```{r}
 # create random forest model
@@ -248,13 +246,7 @@ rf_tune <- tune_grid(
   metrics = metric_set(rmse)
 )
 
-# view results
-rf_tune |>
-  collect_metrics() |>
-  filter(.metric == "rmse") |>
-  arrange(mean) 
-
-# show top 5 best
+# show top 5 best results
 show_best(
   rf_tune,
   metric = "rmse",
@@ -272,7 +264,7 @@ best_rf
 final_rf_wkf <- rf_wkf |>
   finalize_workflow(best_rf)
 
-# fit final regression tree to training dataset 
+# fit final random forest model to training dataset 
 final_rf <- final_rf_wkf |>
   last_fit(
     split = superstore_split,
@@ -297,7 +289,7 @@ rf_rmse <- final_rf |>
 rf_rmse
 ```
 
-*enter explanation of results*
+The RMSE indicates that the model’s sales predictions differ from the actual sales by an average of $568.87.
 
 ### Final Model (Overall Best)
 
@@ -310,7 +302,8 @@ model_comparison <- tibble(
 model_comparison |>
   arrange(rmse)
 ```
-*enter interpretation*
+
+The random forest model had the lowest test RMSE of 568.87, about $1.70 better than the RMSE for the regression tree model. With the smaller RMSE, this indicates that the random forest provides slightly more accurate Sales predictions. Therefore, **the random forest model is the best, and final, model**. 
 
 ```{r}
 # fit final (best) model to the entire dataset 
