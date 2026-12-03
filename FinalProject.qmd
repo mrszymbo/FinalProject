@@ -26,10 +26,7 @@ library(readxl)
 library(dplyr)
 library(ggplot2)
 
-# import data
-superstore <- read_excel("data/superstore_data.xls")
-
-# pre-processing from Project 2 (Postal Code to chr not num)
+# important data & pre-process (from Project 2 - Postal Code to chr not num)
 superstore <- read_excel(
   "data/superstore_data.xls",
   col_types = c(

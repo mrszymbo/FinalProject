@@ -30,7 +30,7 @@ superstore_model <- superstore |>
 # create recipe
 api_rec <- recipe(
   Sales ~ .,
-  data = superstore_train
+  data = superstore_model
 ) |>
   step_novel(all_nominal_predictors())
 
@@ -124,6 +124,17 @@ function(
 function() {
   list(
     name = "Maya Szymborski",
-    github_url = "ENTER-RENDERED-GITHUB-PAGES-URL"
+    github_url = "https://mrszymbo.github.io/FinalProject/"
   )
 }
+
+# example API calls: 
+
+# 1. Use all of the default predictor values: 
+# http://localhost:8000/pred
+
+# 2. Predict Sales for a Technology order:
+# http://127.0.0.1:8000/pred?quantity=5&discount=0.15&ship_mode=Standard%20Class&segment=Consumer&region=South&category=Technology
+#
+# 3. Predict Sales for a Furniture order:
+# http://127.0.0.1:8000/pred?quantity=10&discount=0.50&ship_mode=First%20Class&segment=Corporate&region=South&category=Furniture
