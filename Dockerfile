@@ -1,5 +1,5 @@
-# use R plumber as base environment
-FROM rstudio/plumber
+# use R as base environment
+FROM rocker/r-ver:4.4.2
 
 # install system dependencies
 RUN apt-get update -qq && apt-get install -y \
