@@ -2,14 +2,17 @@
 FROM rocker/r-ver:4.4.2
 
 # install system dependencies
-RUN apt-get update -qq && apt-get install -y \
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     libssl-dev \
-    libcurl4-gnutls-dev \
+    libcurl4-openssl-dev \
+    libsodium-dev \
     libpng-dev \
-    pandoc
+    libxml2-dev \
+    pandoc \
+    && rm -rf /var/lib/apt/lists/*
 
 # install required R packages
-RUN R -e "install.packages(c('tidymodels', 'ranger', 'readxl', 'dplyr', 'plumber'))"
+RUN R -e "options(warn = 2); install.packages(c('plumber', 'tidymodels', 'ranger', 'readxl', 'dplyr'))"
 
 # copy API & data into  container
 COPY api.R api.R
@@ -19,4 +22,4 @@ COPY data data
 EXPOSE 8000
 
 # start the plumber API
-ENTRYPOINT ["R", "-e", "pr <- plumber::plumb('api.R'); pr$run(host='0.0.0.0', port=8000)"]
+ENTRYPOINT ["Rscript", "-e", "pr <- plumber::plumb('api.R'); pr$run(host='0.0.0.0', port=8000)"]
